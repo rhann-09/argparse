@@ -6,6 +6,7 @@
 //
 // Run it:
 //   ./example -name=alice -count=3 -scale=1e-3 -dry-run
+//   ./example -h            (or -help: prints the arguments and their help strings)
 #include <iostream>
 #include <stdexcept>
 #include <string>

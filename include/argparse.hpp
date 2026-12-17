@@ -5,6 +5,7 @@
 
 #include <map>
 #include <optional>
+#include <stdexcept>  // std::invalid_argument, thrown by parse_args and add_argument
 #include <string>
 #include <variant>
 #include <vector>
@@ -25,9 +26,11 @@ struct argument {
     /// @brief expected input type for type check e.g. `arg_type::Bool`
     arg_type type;
     /// @brief set the default value, required for arg_type::Bool
-    std::optional<arg_value> default_value;
+    /// `{}` starts it empty, so it can be left out of `add_argument({...})`
+    /// without a -Wextra "missing initializer" warning
+    std::optional<arg_value> default_value{};
     /// @brief filled in by parser class, any input value is overwritten
-    std::optional<arg_value> value;
+    std::optional<arg_value> value{};
 };
 
 /// @brief Input Parser class
@@ -65,14 +68,32 @@ private:
     /// @return the converted value, throws `std::invalid_argument` if the text doesn't match the type
     arg_value convert_value(const argument& arg, const std::string& text);
 
+    /// @brief placeholder shown after `=` in the help, e.g. `arg_type::Int` -> "<int>"
+    /// @param type the argument's type
+    /// @return placeholder text, empty for `arg_type::Bool` (bool flags take no value)
+    std::string type_hint(arg_type type);
+
+    /// @brief convert a value to text for the help, e.g. 1e-3 -> "0.001"
+    /// @param value the value to convert
+    /// @return the value as text
+    std::string value_to_string(const arg_value& value);
+
+    /// @brief build the help text listing every argument
+    /// @param prog program path, `argv[0]`
+    /// @return the help text
+    std::string help_text(const std::string& prog);
+
 public:
-    /// @brief parse the command line into the added arguments
+    /// @brief parse the command line into the added arguments.
+    /// `-h` or `-help` as the only flag prints the help and exits the program
+    /// (status 0), like Python's argparse.
     /// @param argc `int argc` from main
     /// @param argv `char* argv[]` from main
     /// @return map of argument name -> value, throws `std::invalid_argument` on bad input
     std::map<std::string, arg_value> parse_args(int argc, char* argv[]);
 
-    /// @brief add argument to parser and check arg
+    /// @brief add argument to parser and check arg.
+    /// The names `h` and `help` are reserved for the help flag.
     /// @param arg input `argument`
     void add_argument(argument arg);
 };
